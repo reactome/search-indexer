@@ -84,8 +84,8 @@ usage () {
 # Check arguments
 for ARGUMENT in "$@"
 do
-    KEY=$(echo ${ARGUMENT} | cut -f1 -d=)
-    VALUE=$(echo ${ARGUMENT} | cut -f2 -d=)
+    KEY="${ARGUMENT%%=*}"
+    VALUE="${ARGUMENT#*=}"
 
     case "$KEY" in
             solrcore)       _SOLR_CORE=${VALUE} ;;
@@ -202,7 +202,7 @@ runIndexer () {
     fi
 
     echo "Checking if Solr is running..."
-    _STATUS=$(curl -H "Content-Type: application/json" --user ${_SOLR_USER}:${_SOLR_PASSWORD} --write-out "%{http_code}\n" --silent --output /dev/null http://localhost:${_SOLR_PORT}/solr/admin/cores?action=STATUS)
+    _STATUS=$(curl -H "Content-Type: application/json" --user "${_SOLR_USER}:${_SOLR_PASSWORD}" --write-out "%{http_code}\n" --silent --output /dev/null http://localhost:${_SOLR_PORT}/solr/admin/cores?action=STATUS)
     if [[ 200 != "$_STATUS" ]]; then
         if ! sudo service solr start >/dev/null 2>&1; then
             echo "Solr is not running and can not be started"
@@ -214,9 +214,9 @@ runIndexer () {
     echo "Solr is running!"
 
     echo "Checking if Reactome core is available..."
-    _STATUS=$(curl -H "Content-Type: application/json" --user ${_SOLR_USER}:${_SOLR_PASSWORD} --write-out "%{http_code}\n" --silent --output /dev/null http://localhost:${_SOLR_PORT}/solr/${_SOLR_CORE}/admin/ping)
+    _STATUS=$(curl -H "Content-Type: application/json" --user "${_SOLR_USER}:${_SOLR_PASSWORD}" --write-out "%{http_code}\n" --silent --output /dev/null http://localhost:${_SOLR_PORT}/solr/${_SOLR_CORE}/admin/ping)
     if [[ 200 != "$_STATUS" ]]; then
-        echo "Reactome core is not available"
+        echo "Reactome core is not available (HTTP ${_STATUS} from ${_SOLR_CORE}/admin/ping)"
         exit 1;
     fi
     echo "Reactome core is available!"
@@ -234,12 +234,12 @@ runIndexer () {
 
     if ! java -jar ./target/search-indexer-exec.jar --neo4jHost "bolt://${_NEO4J_HOST}" \
                                                     --neo4jPort ${_NEO4J_BOLT_PORT} \
-                                                    --neo4jUser ${_NEO4J_USER} \
-                                                    --neo4jPw ${_NEO4J_PASSWORD} \
+                                                    --neo4jUser "${_NEO4J_USER}" \
+                                                    --neo4jPw "${_NEO4J_PASSWORD}" \
                                                     --solrUrl ${_SOLR_URL} \
                                                     --solrCollection ${_SOLR_CORE} \
-                                                    --solrUser ${_SOLR_USER} \
-                                                    --solrPw ${_SOLR_PASSWORD} \
+                                                    --solrUser "${_SOLR_USER}" \
+                                                    --solrPw "${_SOLR_PASSWORD}" \
                                                     $( [[ ${_ICONS} ]] && echo --iconsDir ${_ICONS} )\
                                                     $( [[ ${_EHLDS} ]] && echo --ehldDir ${_EHLDS} )\
                                                     $( [[ ${_MAIL_DEST} ]] && echo --mailDest ${_MAIL_DEST} )\
